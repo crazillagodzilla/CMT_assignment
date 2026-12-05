@@ -545,7 +545,10 @@ def _retry_after_seconds(value: str | None) -> float | None:
 
 
 def _http_error_detail(error: urllib.error.HTTPError) -> str:
-    body = error.read().decode("utf-8", errors="replace").strip()
+    try:
+        body = error.read().decode("utf-8", errors="replace").strip()
+    finally:
+        error.close()
     if body:
         try:
             payload = json.loads(body)

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (v1.0 development)
+
+- Added a FastAPI review API and React application with application filtering,
+  rules/draft detail, staff decision history, and CSV export.
+- Added a labelled-sample evaluation command that computes agreement, errors,
+  run-to-run variation, and drafting latency.
+
 ## v0.1
 
 - Added an offline command-line pipeline for validation, repeat submissions,
