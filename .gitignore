@@ -6,3 +6,5 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+/Problem_Statement.pdf
+/data/DATA_DICTIONARY.pdf
