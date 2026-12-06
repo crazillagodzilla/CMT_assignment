@@ -43,15 +43,18 @@
   React interface for searching/filtering the queue, inspecting application
   details, rule checks and labelled AI drafts, and recording staff decisions.
 - Added a labelled-sample evaluator that runs drafts twice and reports tag
-  agreement/precision/recall/F1, needs-review confusion counts, disagreements,
-  run-to-run variation, and elapsed time.
+  agreement/precision/recall/F1, both model and final pipeline needs-review
+  metrics, disagreement reasons, run-to-run variation, and elapsed time.
 - Verified the API and evaluator with the Python test suite, built the React
   production bundle with Vite, and checked the local app in a browser. The UI
   loaded 205 current applications and displayed the AI draft, staff decision
   control, and CSV export.
-- The checked-in `output/eval.md` is an offline deterministic baseline over 30
-  labels, not a Gemini result: exact tag-set match 63.3%, tag F1 85.1%,
-  needs-review accuracy 86.7%, and no run-to-run changes. It misses all four
-  labelled needs-review cases; inspect disagreements before relying on the
-  baseline. Model evaluation requires two API passes and has not been reported
-  as part of these offline measurements.
+- The latest `output/eval.md` is a Gemini evaluation over 30 labelled samples,
+  run twice after clarifying the review rubric. The model's explicit
+  needs-review flag scored 96.7% accuracy, 100% precision, 75% recall, and
+  85.7% F1 in both runs. The final pipeline flag scored lower (63.3% accuracy,
+  23.1% precision, 75% recall, 35.3% F1) because ten otherwise-unflagged model
+  drafts contained non-verbatim evidence, which the pipeline correctly omitted
+  and flagged for staff attention. The model missed one labelled case (Spanish
+  text, S30). Treat these as small-sample results, not a broad quality
+  guarantee.

@@ -280,11 +280,15 @@ class PipelineTests(unittest.TestCase):
             ["Draft for person 0.", "Draft for person 1.", "Draft for person 2."],
         )
         sent = json.loads(request_payloads[0]["messages"][1]["content"])
+        system_prompt = request_payloads[0]["messages"][0]["content"]
         self.assertEqual(len(sent["applications"]), 3)
         self.assertEqual(
             [item["request_id"] for item in sent["applications"]], ["0", "1", "2"]
         )
         self.assertNotIn("APP-0", request_payloads[0]["messages"][1]["content"])
+        self.assertIn("health, safety, or access concern", system_prompt)
+        self.assertIn("Do not flag someone merely for being a beginner", system_prompt)
+        self.assertIn("lacking an induction", system_prompt)
 
     def test_pipeline_splits_model_work_into_configured_batches(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -359,6 +363,7 @@ class PipelineTests(unittest.TestCase):
             draft["evidence"],
             [{"field": "project_idea", "quote": "A small wooden stool."}],
         )
+        self.assertFalse(draft["model_needs_review"])
         self.assertTrue(draft["needs_review"])
         self.assertIn("exact source-text quote", draft["review_reasons"][0])
 
