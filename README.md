@@ -9,66 +9,71 @@ Requirements: Python 3.10+, Node.js 20.19+, and npm.
 
 ## Setup
 
+### macOS and Linux
+
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements.txt
 cd frontend
 npm ci
 npm run build
 cd ..
 ```
 
+### Windows (PowerShell)
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Set-Location frontend
+npm ci
+npm run build
+Set-Location ..
+```
+
 The React build is served by FastAPI. Rebuild it after changing frontend files.
+The remaining command examples use the macOS/Linux virtual-environment path
+`.venv/bin/python`. In Windows PowerShell, replace it with
+`.\.venv\Scripts\python.exe`.
 
 ## Run offline
 
 From the project directory:
 
 ```bash
-python -m brasswork.pipeline --input data --output output --offline
+.venv/bin/python -m brasswork.pipeline --input data --output output --offline
 ```
 
 `--offline` does not read model credentials or make HTTP calls. It still writes
 `rejected.csv`, `superseded.csv`, `rule_checks.csv`, and `drafts.jsonl`.
 
-## Run with an OpenAI-compatible model
+## Generate drafts with Gemini API
 
-Set all three environment variables before omitting `--offline`:
-
-```bash
-export LLM_BASE_URL="http://127.0.0.1:11434/v1"
-export LLM_MODEL="gemma3:4b"
-export LLM_API_KEY="ollama"
-python -m brasswork.pipeline --input data --output output --batch-size 10
-```
-
-This example uses Ollama on the same computer. It does not need an internet
-connection when the model is already installed. This model mode makes a
-loopback HTTP call to Ollama; `--offline` is stricter and makes no network call.
-Use `.env.example` as a reference for the variable names when configuring a
-compatible provider; the script does not automatically load a `.env` file.
-Never put real credentials in the repository.
-
-### Use Gemini API instead
-
+Gemini is the supported model-backed workflow documented for this project.
 Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
-In your terminal, enter the key without echoing it or saving it to shell history:
+The pipeline automatically loads these settings from the project-root `.env`
+file:
+
+```text
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai
+LLM_MODEL=gemini-3.5-flash-lite
+LLM_API_KEY=your-gemini-api-key
+```
+
+With those values in `.env`, run the pipeline directly:
 
 ```bash
-read -rsp "Gemini API key: " LLM_API_KEY
-echo
-export LLM_API_KEY
-export LLM_BASE_URL="https://generativelanguage.googleapis.com/v1beta/openai"
-export LLM_MODEL="gemini-3.5-flash-lite"
-python -m brasswork.pipeline --input data --output output --batch-size 10
+.venv/bin/python -m brasswork.pipeline --input data --output output --batch-size 10
 ```
+
+Values already set in the shell take precedence over `.env`. Keep `.env`
+private; it is excluded from Git.
 
 This uses Google's hosted API, so it requires internet access and may be subject
-to your account's quota and pricing. It is not `--offline`; only the Ollama
-example above runs the model on your laptop. The pipeline sends the model the
-requested area IDs/names, experience, project idea, and rule-check names/results,
-not the applicant's name, contact details, date of birth, or emergency contact.
+to your account's quota and pricing. It is not `--offline`. The pipeline sends
+the model the requested area IDs/names, experience, project idea, and rule-check
+names/results, not the applicant's name, contact details, date of birth, or
+emergency contact.
 Temporary 429/5xx errors are retried with backoff. If they persist, the error
 includes the provider's message; check the project's RPM, TPM, and daily request
 limits in [Google AI Studio](https://aistudio.google.com/rate-limit). Model mode
@@ -78,11 +83,13 @@ reliably. Smaller batches use more requests; larger batches use more tokens per
 request and are more susceptible to truncation or a malformed response. The
 offline mode ignores this option.
 See Google's [OpenAI compatibility documentation](https://ai.google.dev/gemini-api/docs/openai)
-for current supported models and API details.
+for current supported models and API details. No local Ollama model workflow is
+documented or claimed as verified here.
 
 ## Start the review app
 
-After setup and after generating the pipeline outputs:
+After setup, generate the pipeline outputs using Gemini as described above, then
+start the review app:
 
 ```bash
 .venv/bin/python -m brasswork.webapp --input data --output output
@@ -92,7 +99,10 @@ Open <http://127.0.0.1:8000>. This single command starts the local FastAPI
 server, API, and built React app. The app lets staff filter applications, review
 the application, code-generated rules and clearly labelled AI draft, record a
 decision, and see decision history. It runs locally and does not provide
-authentication for network deployment.
+authentication for network deployment. The web app reads the saved pipeline
+outputs; it does not call Gemini itself. The supported model-backed workflow is
+to generate those drafts with Gemini first. Offline pipeline output can also be
+displayed, but those drafts are deterministic local drafts, not Gemini output.
 
 Staff decisions are stored separately from drafts in
 `output/decisions.sqlite3`. Export from the app writes `output/decisions.csv`
@@ -106,8 +116,8 @@ Offline baseline (deterministic, no network):
 .venv/bin/python -m brasswork.evaluate --offline
 ```
 
-With the configured model, omit `--offline` after exporting `LLM_BASE_URL`,
-`LLM_MODEL`, and `LLM_API_KEY`:
+For the Gemini-backed evaluation, ensure the settings above are in `.env` or
+the process environment, then run:
 
 ```bash
 .venv/bin/python -m brasswork.evaluate --batch-size 10
