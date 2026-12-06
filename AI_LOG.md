@@ -6,7 +6,10 @@
   implement the pipeline, tests, and project documentation. Changes were checked
   against the input files and with the test suite.
 - Ollama with `gemma3:4b`: tested one local model draft against the application's
-  required JSON shape.
+  required JSON shape. The local model ran without a hosted API, but generation
+  was too slow on the available laptop for the intended workflow, so it was
+  dropped in favor of Gemini for model-backed batch processing. Offline mode
+  remains available for deterministic runs without any model calls.
 - Gemini API with `gemini-3.5-flash-lite`: generated batched drafts for the
   supplied fictional applications. In the recorded run, 189 drafts were fully
   model-generated, 6 combined model output with local corrections, and 10 used
