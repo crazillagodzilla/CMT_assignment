@@ -33,3 +33,22 @@
    JSON. The output audit found ten `offline_fallback` drafts for that batch.
    These are labelled and flagged instead of being presented as model-written
    drafts.
+
+## v1.0 development and verification
+
+- Added a FastAPI review API with SQLite decision history and CSV export, plus a
+  React interface for searching/filtering the queue, inspecting application
+  details, rule checks and labelled AI drafts, and recording staff decisions.
+- Added a labelled-sample evaluator that runs drafts twice and reports tag
+  agreement/precision/recall/F1, needs-review confusion counts, disagreements,
+  run-to-run variation, and elapsed time.
+- Verified the API and evaluator with the Python test suite, built the React
+  production bundle with Vite, and checked the local app in a browser. The UI
+  loaded 205 current applications and displayed the AI draft, staff decision
+  control, and CSV export.
+- The checked-in `output/eval.md` is an offline deterministic baseline over 30
+  labels, not a Gemini result: exact tag-set match 63.3%, tag F1 85.1%,
+  needs-review accuracy 86.7%, and no run-to-run changes. It misses all four
+  labelled needs-review cases; inspect disagreements before relying on the
+  baseline. Model evaluation requires two API passes and has not been reported
+  as part of these offline measurements.

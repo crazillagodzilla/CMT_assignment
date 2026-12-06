@@ -1,10 +1,10 @@
-# Design (v0.1)
+# Design
 
-The command-line pipeline is implemented with Python's standard library. It
-validates records independently, reports invalid lines, resolves repeat
-submissions, calculates rule checks in code, and writes reviewer drafts. Rule
-checks use the export date in `areas.json`; opening hours are compared after
-converting the applicant's weekly availability and area slots to UTC.
+The CLI pipeline validates records independently, reports invalid lines,
+resolves repeat submissions, calculates rule checks in code, and writes reviewer
+drafts. Rule checks use the export date in `areas.json`; opening hours are
+compared after converting the applicant's weekly availability and area slots to
+UTC.
 
 In `--offline` mode, the draft is generated locally from project text, requested
 areas, and the code-generated rule results. A small keyword classifier supplies
@@ -24,11 +24,22 @@ explicitly labelled local fallback. `LLM_BASE_URL`, `LLM_MODEL`, and
 optional draft fields are filled from the local draft where possible, labelled
 `llm+offline`, and flagged for staff review.
 
+The FastAPI app reads the current applications and generated artifacts, exposes
+filter/detail/decision/export endpoints, and serves the React build. Each staff
+decision is appended to SQLite history; the current decision is derived from
+the latest history entry. The CSV export contains each history entry. Decision
+records never modify the source application or draft. The app binds to loopback
+by default and has no authentication; it is intended for a single local
+reviewer, not network deployment.
+
+The evaluator runs the same drafting code over the human-labelled sample twice.
+It computes tag and needs-review metrics, disagreement cases, run-to-run
+variation, and wall-clock latency directly from those runs. `--offline` measures
+the deterministic baseline; model mode measures the configured API and consumes
+its quota.
+
 The pipeline never accepts, books, or declines an applicant. It does not perform
 capacity allocation or resolve ambiguous/missing source data automatically;
 unclear checks are surfaced for staff review. Shared-contact identity matching
 uses both applicant name and a matching email or phone; changed names or all-new
 contact details cannot be reliably linked from these input fields alone.
-
-The FastAPI + React review app, decision history, and evaluation script are
-planned after this offline pipeline milestone.

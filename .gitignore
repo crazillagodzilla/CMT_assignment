@@ -6,5 +6,10 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+node_modules/
+/frontend/dist/
 /Problem_Statement.pdf
 /data/DATA_DICTIONARY.pdf
+/output/decisions.csv
+/output/decisions.sqlite3
+/output/decisions.sqlite3-*

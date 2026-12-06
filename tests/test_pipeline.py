@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import tempfile
 import unittest
 from datetime import datetime
@@ -12,6 +13,7 @@ from brasswork.pipeline import (
     MAX_MODEL_REQUEST_ATTEMPTS,
     _add_twelve_months,
     _availability_overlap,
+    _model_configuration,
     _model_drafts,
     _offline_draft,
     _request_chat_completion,
@@ -67,6 +69,30 @@ class PipelineTests(unittest.TestCase):
             "experience": "I build shelves from wood.",
             "project_idea": "A small wooden stool.",
         }
+
+    def test_model_configuration_loads_dotenv_and_preserves_environment_values(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env_file = Path(directory) / ".env"
+            env_file.write_text(
+                "\n".join(
+                    (
+                        "LLM_BASE_URL=https://example.test/v1",
+                        "LLM_MODEL=from-file",
+                        "LLM_API_KEY=file-key",
+                    )
+                ),
+                encoding="utf-8",
+            )
+            with (
+                patch("brasswork.pipeline.PROJECT_ENV_FILE", env_file),
+                patch.dict(os.environ, {"LLM_MODEL": "from-environment"}, clear=True),
+            ):
+                configuration = _model_configuration()
+
+        self.assertEqual(
+            configuration,
+            ("https://example.test/v1", "from-environment", "file-key"),
+        )
 
     def test_bad_json_and_duplicate_ids_are_rejected_without_stopping(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from dotenv import load_dotenv
+
 
 ALLOWED_TAGS = (
     "woodworking",
@@ -31,6 +33,7 @@ WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 UTC = timezone.utc
 MAX_MODEL_REQUEST_ATTEMPTS = 6
 MAX_RETRY_AFTER_SECONDS = 30
+PROJECT_ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 
 TAG_KEYWORDS = {
     "woodworking": (
@@ -510,6 +513,7 @@ def _offline_draft(
 
 
 def _model_configuration() -> tuple[str, str, str]:
+    load_dotenv(dotenv_path=PROJECT_ENV_FILE, override=False)
     base_url = os.environ.get("LLM_BASE_URL", "").strip()
     model = os.environ.get("LLM_MODEL", "").strip()
     api_key = os.environ.get("LLM_API_KEY", "").strip()
@@ -545,7 +549,10 @@ def _retry_after_seconds(value: str | None) -> float | None:
 
 
 def _http_error_detail(error: urllib.error.HTTPError) -> str:
-    body = error.read().decode("utf-8", errors="replace").strip()
+    try:
+        body = error.read().decode("utf-8", errors="replace").strip()
+    finally:
+        error.close()
     if body:
         try:
             payload = json.loads(body)
