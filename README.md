@@ -5,6 +5,26 @@ application, checks makerspace rules, and drafts reviewer notes. The v1.0 app
 uses FastAPI and React to let staff inspect applications, drafts, and rule
 results, then record their own decisions. A person makes every decision.
 
+## Tech stack
+
+- **Backend:** Python 3.10+, FastAPI, and Uvicorn
+- **Frontend:** React, JavaScript, and Vite
+- **Decision history:** SQLite
+- **Drafting:** Gemini API for model-backed drafts, with a deterministic offline
+  pipeline mode
+- **Configuration:** `python-dotenv` loads model settings from `.env`
+
+## Highlights
+
+- Validates application records, identifies repeat submissions, and performs
+  makerspace rule checks in code.
+- Supports fully offline processing without model calls.
+- Shows staff the original application, rule results, and clearly labelled AI
+  drafts; AI suggestions never make the staff decision.
+- Records decision history separately in SQLite and exports it to CSV.
+- Evaluates drafts against labelled samples, including disagreement and
+  run-to-run variation reporting.
+
 Requirements: Python 3.10+, Node.js 20.19+, and npm.
 
 ## Setup
