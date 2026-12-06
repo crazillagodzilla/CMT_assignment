@@ -5,6 +5,30 @@ application, checks makerspace rules, and drafts reviewer notes. The v1.0 app
 uses FastAPI and React to let staff inspect applications, drafts, and rule
 results, then record their own decisions. A person makes every decision.
 
+## Demo
+
+[Watch the application demo](https://drive.google.com/file/d/1NEl4QzVRJXg659cjs5i30NjWiaQEBgR7/view?usp=sharing)
+
+## Tech stack
+
+- **Backend:** Python 3.10+, FastAPI, and Uvicorn
+- **Frontend:** React, JavaScript, and Vite
+- **Decision history:** SQLite
+- **Drafting:** Gemini API for model-backed drafts, with a deterministic offline
+  pipeline mode
+- **Configuration:** `python-dotenv` loads model settings from `.env`
+
+## Highlights
+
+- Validates application records, identifies repeat submissions, and performs
+  makerspace rule checks in code.
+- Supports fully offline processing without model calls.
+- Shows staff the original application, rule results, and clearly labelled AI
+  drafts; AI suggestions never make the staff decision.
+- Records decision history separately in SQLite and exports it to CSV.
+- Evaluates drafts against labelled samples, including disagreement and
+  run-to-run variation reporting.
+
 Requirements: Python 3.10+, Node.js 20.19+, and npm.
 
 ## Setup
@@ -124,10 +148,12 @@ the process environment, then run:
 ```
 
 The script drafts the labelled samples twice and computes tag-set agreement,
-tag precision/recall/F1, needs-review accuracy and confusion counts, mismatched
-sample IDs, run-to-run changes, and elapsed time. It writes the computed report
-to `output/eval.md`; rerunning replaces that report. Model evaluation uses two
-passes over the labelled data and consumes API quota.
+tag precision/recall/F1, and needs-review metrics for both the model's explicit
+flag and the final pipeline flag (which can also be raised by validation
+warnings). It includes confusion counts, disagreement reasons, run-to-run
+changes, and elapsed time. The report is written to `output/eval.md`; rerunning
+replaces it. Model evaluation uses two passes over the labelled data and
+consumes API quota.
 
 ## Outputs
 
