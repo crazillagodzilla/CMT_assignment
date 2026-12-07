@@ -98,6 +98,7 @@ def _latest_decisions(path: Path) -> dict[str, dict[str, str]]:
             """
         ).fetchall()
     latest = {}
+    # History is append-only, so the first descending row per application is current.
     for row in rows:
         latest.setdefault(
             row["application_id"],
@@ -120,8 +121,11 @@ def create_app(
     output_dir = Path(output_dir)
     database_path = database_path or output_dir / "decisions.sqlite3"
 
-    accepted, _ = read_applications(input_dir / "applications.jsonl")
-    current_applications, _ = latest_applications(accepted)
+    accepted, rejected_submissions = read_applications(input_dir / "applications.jsonl")
+    current_applications, superseded_submissions = latest_applications(accepted)
+    applications_by_id = {
+        application["application_id"]: application for application in accepted
+    }
     current_by_id = {
         application["application_id"]: {
             key: value
@@ -163,10 +167,24 @@ def create_app(
         }
         for application_id, application in current_by_id.items()
     }
+    superseded_records = []
+    for submission in superseded_submissions:
+        application = applications_by_id[submission["application_id"]]
+        superseded_records.append(
+            {
+                "application_id": submission["application_id"],
+                "replaced_by": submission["replaced_by"],
+                "applicant_name": application["applicant"].get("name", ""),
+                "submitted_at": application.get("submitted_at", ""),
+                "requested_areas": application.get("requested_areas", []),
+            }
+        )
     _initialize_decision_db(database_path)
 
     app = FastAPI(title="Brasswork Application Review", version="1.0.0")
     app.state.records = records
+    app.state.rejected_submissions = rejected_submissions
+    app.state.superseded_submissions = superseded_records
     app.state.database_path = database_path
     app.state.output_dir = output_dir
 
@@ -223,6 +241,13 @@ def create_app(
                 }
             )
         return results
+
+    @app.get("/api/submissions/status")
+    def list_submission_status() -> dict[str, list[dict]]:
+        return {
+            "rejected": app.state.rejected_submissions,
+            "superseded": app.state.superseded_submissions,
+        }
 
     @app.get("/api/applications/{application_id}")
     def get_application(application_id: str) -> dict:

@@ -42,8 +42,24 @@ class ReviewApiTests(unittest.TestCase):
                 "relationship": "friend",
             },
         }
+        earlier_application = json.loads(json.dumps(self.application))
+        earlier_application["application_id"] = "APP-0"
+        earlier_application["submitted_at"] = "2026-10-01T10:00:00+05:30"
+        rejected_application = json.loads(json.dumps(self.application))
+        rejected_application["application_id"] = "BAD-1"
+        rejected_application["applicant"].pop("email")
+        rejected_application["applicant"].pop("phone")
         (self.input_dir / "applications.jsonl").write_text(
-            json.dumps(self.application) + "\n", encoding="utf-8"
+            "\n".join(
+                json.dumps(application)
+                for application in (
+                    earlier_application,
+                    self.application,
+                    rejected_application,
+                )
+            )
+            + "\n",
+            encoding="utf-8",
         )
         self.draft = {
             "application_id": "APP-1",
@@ -101,6 +117,33 @@ class ReviewApiTests(unittest.TestCase):
         )
         self.assertEqual(
             len(self.client.get("/api/applications?needs_review=false").json()), 1
+        )
+
+    def test_submission_status_lists_rejected_and_superseded_records(self):
+        response = self.client.get("/api/submissions/status")
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(
+            payload["rejected"],
+            [
+                {
+                    "line_number": 3,
+                    "application_id": "BAD-1",
+                    "reason": "applicant must have an email address or phone number",
+                }
+            ],
+        )
+        self.assertEqual(
+            payload["superseded"],
+            [
+                {
+                    "application_id": "APP-0",
+                    "replaced_by": "APP-1",
+                    "applicant_name": "A Person",
+                    "submitted_at": "2026-10-01T10:00:00+05:30",
+                    "requested_areas": ["WOOD"],
+                }
+            ],
         )
 
     def test_detail_keeps_draft_separate_and_includes_rules_and_history(self):
