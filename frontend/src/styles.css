@@ -54,6 +54,11 @@ h1 { margin: 0; font-size: 22px; letter-spacing: -.035em; }
 .queue-heading { padding: 20px 18px 12px; }
 .queue-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.03em; }
 .queue-heading h2 span { color: var(--muted); font-size: 13px; font-weight: 500; }
+.queue-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 10px 12px; }
+.queue-tabs button { display: flex; justify-content: center; align-items: center; gap: 5px; min-width: 0; padding: 8px 4px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #66695f; font-size: 10px; font-weight: 700; cursor: pointer; }
+.queue-tabs button span { color: var(--muted); font-size: 9px; }
+.queue-tabs button:hover { background: #f6f5f0; }
+.queue-tabs button.active { border-color: #dfe5dc; background: #edf3eb; color: var(--green-dark); }
 .filters { display: grid; gap: 11px; padding: 0 16px 15px; border-bottom: 1px solid var(--line); }
 label { display: grid; gap: 6px; color: #50534c; font-size: 11px; font-weight: 700; }
 input, select, textarea { width: 100%; min-width: 0; border: 1px solid #dfded7; border-radius: 7px; background: #fff; color: var(--ink); outline: none; }
@@ -71,6 +76,8 @@ input:focus, select:focus, textarea:focus { border-color: #77937c; box-shadow: 0
 .application-card strong { font-family: "Manrope", sans-serif; font-size: 13px; }
 .card-subline { overflow: hidden; color: var(--muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .mini-flag { padding: 3px 6px; border-radius: 20px; background: var(--pale-amber); color: var(--amber); font-size: 9px; font-weight: 700; }
+.mini-flag.archived { background: #f0eee7; color: #666357; }
+.mini-flag.rejected { background: var(--pale-red); color: var(--red); }
 .empty-state { padding: 16px; color: var(--muted); font-size: 13px; text-align: center; }
 
 .detail-panel { padding: 22px; }
@@ -81,6 +88,8 @@ input:focus, select:focus, textarea:focus { border-color: #77937c; box-shadow: 0
 .status-pill { flex: 0 0 auto; padding: 7px 10px; border-radius: 20px; background: var(--pale-green); color: var(--green); font-size: 10px; font-weight: 700; }
 .status-pill.attention { background: var(--pale-amber); color: var(--amber); }
 .status-pill.decided { background: #f0eee7; color: #55574f; }
+.status-pill.archived-status { background: #f0eee7; color: #666357; }
+.status-pill.rejected-status { background: var(--pale-red); color: var(--red); }
 .content-card { margin-bottom: 14px; padding: 17px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .content-card h3 { margin: 0 0 15px; font-size: 15px; letter-spacing: -.025em; }
 .content-card h4 { margin: 0 0 7px; font-size: 11px; }

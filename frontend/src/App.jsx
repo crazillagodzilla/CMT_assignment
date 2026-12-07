@@ -42,6 +42,12 @@ function App() {
     decision: "",
   });
   const [applications, setApplications] = useState([]);
+  const [submissionStatus, setSubmissionStatus] = useState({
+    rejected: [],
+    superseded: [],
+  });
+  const [queueView, setQueueView] = useState("current");
+  const [selectedArchive, setSelectedArchive] = useState(null);
   const [selectedId, setSelectedId] = useState("");
   const [detail, setDetail] = useState(null);
   const [decision, setDecision] = useState("book_induction");
@@ -84,6 +90,16 @@ function App() {
     loadApplications(controller.signal);
     return () => controller.abort();
   }, [loadApplications]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    request("/api/submissions/status", { signal: controller.signal })
+      .then(setSubmissionStatus)
+      .catch((loadError) => {
+        if (loadError.name !== "AbortError") setError(loadError.message);
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!selectedId) {
@@ -139,6 +155,13 @@ function App() {
 
   const application = detail?.application;
   const applicant = application?.applicant || {};
+  const archiveRows = submissionStatus[queueView] || [];
+
+  function selectQueueView(view) {
+    setQueueView(view);
+    setSelectedArchive(null);
+    setNotice("");
+  }
 
   return (
     <main className="shell">
@@ -171,7 +194,36 @@ function App() {
               <h2>Applications <span>{applications.length}</span></h2>
             </div>
           </div>
-          <div className="filters">
+          <div className="queue-tabs" role="tablist" aria-label="Submission status">
+            <button
+              aria-selected={queueView === "current"}
+              className={queueView === "current" ? "active" : ""}
+              onClick={() => selectQueueView("current")}
+              role="tab"
+              type="button"
+            >
+              Current <span>{applications.length}</span>
+            </button>
+            <button
+              aria-selected={queueView === "superseded"}
+              className={queueView === "superseded" ? "active" : ""}
+              onClick={() => selectQueueView("superseded")}
+              role="tab"
+              type="button"
+            >
+              Superseded <span>{submissionStatus.superseded.length}</span>
+            </button>
+            <button
+              aria-selected={queueView === "rejected"}
+              className={queueView === "rejected" ? "active" : ""}
+              onClick={() => selectQueueView("rejected")}
+              role="tab"
+              type="button"
+            >
+              Rejected <span>{submissionStatus.rejected.length}</span>
+            </button>
+          </div>
+          {queueView === "current" && <div className="filters">
             <label>
               Search
               <input
@@ -225,18 +277,19 @@ function App() {
                 ))}
               </select>
             </label>
-          </div>
+          </div>}
           <div className="application-list">
-            {loadingList && <p className="empty-state">Loading applications…</p>}
-            {!loadingList && applications.length === 0 && (
+            {queueView === "current" && loadingList && <p className="empty-state">Loading applications…</p>}
+            {queueView === "current" && !loadingList && applications.length === 0 && (
               <p className="empty-state">No applications match these filters.</p>
             )}
-            {applications.map((item) => (
+            {queueView === "current" && applications.map((item) => (
               <button
                 className={`application-card ${selectedId === item.application_id ? "selected" : ""}`}
                 key={item.application_id}
                 onClick={() => {
                   setNotice("");
+                  setSelectedArchive(null);
                   setSelectedId(item.application_id);
                 }}
                 type="button"
@@ -254,15 +307,115 @@ function App() {
                 </span>
               </button>
             ))}
+            {queueView !== "current" && archiveRows.length === 0 && (
+              <p className="empty-state">
+                {queueView === "rejected"
+                  ? "No rejected submissions."
+                  : "No superseded submissions."}
+              </p>
+            )}
+            {queueView === "superseded" && submissionStatus.superseded.map((item) => (
+              <button
+                className={`application-card ${selectedArchive?.application_id === item.application_id ? "selected" : ""}`}
+                key={item.application_id}
+                onClick={() => {
+                  setSelectedId("");
+                  setSelectedArchive(item);
+                }}
+                type="button"
+              >
+                <span className="card-topline">
+                  <span className="application-id">{item.application_id}</span>
+                  <span className="mini-flag archived">Superseded</span>
+                </span>
+                <strong>{item.applicant_name || "Unnamed applicant"}</strong>
+                <span className="card-subline">Replaced by {item.replaced_by}</span>
+              </button>
+            ))}
+            {queueView === "rejected" && submissionStatus.rejected.map((item) => (
+              <button
+                className={`application-card ${selectedArchive?.line_number === item.line_number ? "selected" : ""}`}
+                key={`${item.line_number}-${item.application_id}`}
+                onClick={() => {
+                  setSelectedId("");
+                  setSelectedArchive(item);
+                }}
+                type="button"
+              >
+                <span className="card-topline">
+                  <span className="application-id">
+                    {item.application_id || `Line ${item.line_number}`}
+                  </span>
+                  <span className="mini-flag rejected">Rejected</span>
+                </span>
+                <strong>{item.application_id || "Unidentified submission"}</strong>
+                <span className="card-subline">{item.reason}</span>
+              </button>
+            ))}
           </div>
         </aside>
 
         <section className="detail-panel" aria-label="Application details">
-          {loadingDetail && <p className="empty-state detail-empty">Loading review…</p>}
-          {!loadingDetail && !detail && (
+          {queueView === "current" && loadingDetail && <p className="empty-state detail-empty">Loading review…</p>}
+          {queueView === "current" && !loadingDetail && !detail && (
             <p className="empty-state detail-empty">Select an application to review.</p>
           )}
-          {!loadingDetail && detail && (
+          {queueView !== "current" && !selectedArchive && (
+            <p className="empty-state detail-empty">
+              Select a {queueView} submission to see its status.
+            </p>
+          )}
+          {queueView === "superseded" && selectedArchive && (
+            <>
+              <div className="detail-heading">
+                <div>
+                  <p className="eyebrow">SUPERSEDED SUBMISSION · {selectedArchive.application_id}</p>
+                  <h2>{selectedArchive.applicant_name || "Unnamed applicant"}</h2>
+                  <p className="detail-subtitle">Submitted {selectedArchive.submitted_at || "date unavailable"}</p>
+                </div>
+                <span className="status-pill archived-status">Superseded</span>
+              </div>
+              <section className="content-card">
+                <h3>Submission status</h3>
+                <p>
+                  This submission was replaced by the applicant’s later submission{" "}
+                  <strong>{selectedArchive.replaced_by}</strong>. Review the later
+                  application in the Current queue.
+                </p>
+                <dl className="field-grid">
+                  <Field label="Superseded application">{selectedArchive.application_id}</Field>
+                  <Field label="Replaced by">{selectedArchive.replaced_by}</Field>
+                  <Field label="Requested areas">{selectedArchive.requested_areas.join(", ")}</Field>
+                </dl>
+              </section>
+            </>
+          )}
+          {queueView === "rejected" && selectedArchive && (
+            <>
+              <div className="detail-heading">
+                <div>
+                  <p className="eyebrow">REJECTED SUBMISSION · LINE {selectedArchive.line_number}</p>
+                  <h2>{selectedArchive.application_id || "Unidentified submission"}</h2>
+                  <p className="detail-subtitle">Not included in the review queue</p>
+                </div>
+                <span className="status-pill rejected-status">Rejected during validation</span>
+              </div>
+              <section className="content-card">
+                <h3>Validation issue</h3>
+                <p>{selectedArchive.reason}</p>
+                <p className="muted">
+                  This submission could not be processed as a valid application.
+                  Correct the source record and rerun the pipeline if it should be
+                  reviewed.
+                </p>
+                <dl className="field-grid">
+                  <Field label="Input line">{selectedArchive.line_number}</Field>
+                  <Field label="Application ID">{selectedArchive.application_id}</Field>
+                </dl>
+              </section>
+            </>
+          )}
+          {queueView === "current" && !loadingDetail && detail && (
             <>
               <div className="detail-heading">
                 <div>

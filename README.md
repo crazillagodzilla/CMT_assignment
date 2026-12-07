@@ -25,6 +25,8 @@ results, then record their own decisions. A person makes every decision.
 - Supports fully offline processing without model calls.
 - Shows staff the original application, rule results, and clearly labelled AI
   drafts; AI suggestions never make the staff decision.
+- Provides separate Current, Superseded, and Rejected submission views, with
+  replacement details and validation reasons.
 - Records decision history separately in SQLite and exports it to CSV.
 - Evaluates drafts against labelled samples, including disagreement and
   run-to-run variation reporting.
